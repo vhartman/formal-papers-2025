@@ -812,34 +812,40 @@ theorem tendsto_one_of_milestoneChain (P : MRMGProblem Q M) (params : RRTParams)
     exact ⟨0, fun n _ => lt_of_le_of_lt (hle1 n) hb⟩
 
 /-- Bridge lemma: for any probability space `(Ω, μ)` carrying a Markov realization
-`S : ℕ → Ω → RRTState Q M` of `stepOp`, the `n`-step operator lower-bounds the
+`S : ℕ → Ω → RRTState Q M` whose one-step expectation dominates `stepOp` along the
+iterates `(stepOp P params μQ ν)^[k] f`, the `n`-step operator lower-bounds the
 expected value `∫⁻ ω, f (S n ω) ∂μ`. -/
 lemma stepOp_iter_le_lintegral_markov (P : MRMGProblem Q M) (params : RRTParams)
     (μQ : Measure Q) (ν : M → Measure Q)
     {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     (S : ℕ → Ω → RRTState Q M)
+    (f : RRTState Q M → ℝ≥0∞)
     (hS0 : ∀ ω, S 0 ω = initState P)
-    (hMarkov : ∀ (t : ℕ) (f : RRTState Q M → ℝ≥0∞),
-      ∫⁻ ω, stepOp P params μQ ν f (S t ω) ∂μ ≤ ∫⁻ ω, f (S (t + 1) ω) ∂μ) :
-    ∀ (n : ℕ) (f : RRTState Q M → ℝ≥0∞),
-      (stepOp P params μQ ν)^[n] f (initState P) ≤ ∫⁻ ω, f (S n ω) ∂μ := by
+    (hMarkov : ∀ t k : ℕ,
+      ∫⁻ ω, (stepOp P params μQ ν)^[k + 1] f (S t ω) ∂μ ≤
+        ∫⁻ ω, (stepOp P params μQ ν)^[k] f (S (t + 1) ω) ∂μ) :
+    ∀ n : ℕ, (stepOp P params μQ ν)^[n] f (initState P) ≤ ∫⁻ ω, f (S n ω) ∂μ := by
+  have hgen : ∀ n k : ℕ,
+      (stepOp P params μQ ν)^[n + k] f (initState P) ≤
+        ∫⁻ ω, (stepOp P params μQ ν)^[k] f (S n ω) ∂μ := by
+    intro n
+    induction n with
+    | zero =>
+      intro k
+      simp only [zero_add]
+      simp_rw [hS0]
+      rw [lintegral_const, measure_univ, mul_one]
+    | succ n ih =>
+      intro k
+      have hidx : n + 1 + k = n + (k + 1) := by omega
+      rw [hidx]
+      exact le_trans (ih (k + 1)) (hMarkov n k)
   intro n
-  induction n with
-  | zero =>
-    intro f
-    simp only [Function.iterate_zero_apply]
-    simp_rw [hS0]
-    rw [lintegral_const, measure_univ, mul_one]
-  | succ n ih =>
-    intro f
-    rw [Function.iterate_succ_apply]
-    calc
-      (stepOp P params μQ ν)^[n] (stepOp P params μQ ν f) (initState P)
-          ≤ ∫⁻ ω, stepOp P params μQ ν f (S n ω) ∂μ := ih (stepOp P params μQ ν f)
-      _ ≤ ∫⁻ ω, f (S (n + 1) ω) ∂μ := hMarkov n f
+  simpa using hgen n 0
 
 /-- Probabilistic completeness for any probability space `(Ω, μ)` carrying a
-Markov realization `S : ℕ → Ω → RRTState Q M` of Multi-Modal RRT:
+Markov realization `S : ℕ → Ω → RRTState Q M` of Multi-Modal RRT (satisfying the
+one-step Markov inequality along the iterates of `solvedIndicator P`):
 `μ {ω | solved P (S n ω)} → 1` as `n → ∞`. -/
 theorem tendsto_one_of_markov_realization (P : MRMGProblem Q M) (params : RRTParams)
     (μQ : Measure Q) [IsProbabilityMeasure μQ]
@@ -848,13 +854,14 @@ theorem tendsto_one_of_markov_realization (P : MRMGProblem Q M) (params : RRTPar
     {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     (S : ℕ → Ω → RRTState Q M)
     (hS0 : ∀ ω, S 0 ω = initState P)
-    (hMarkov : ∀ (t : ℕ) (f : RRTState Q M → ℝ≥0∞),
-      ∫⁻ ω, stepOp P params μQ ν f (S t ω) ∂μ ≤ ∫⁻ ω, f (S (t + 1) ω) ∂μ) :
+    (hMarkov : ∀ t k : ℕ,
+      ∫⁻ ω, (stepOp P params μQ ν)^[k + 1] (solvedIndicator P) (S t ω) ∂μ ≤
+        ∫⁻ ω, (stepOp P params μQ ν)^[k] (solvedIndicator P) (S (t + 1) ω) ∂μ) :
     Tendsto (fun n => μ {ω | solved P (S n ω)}) atTop (nhds 1) := by
   have htend := tendsto_one_of_milestoneChain P params μQ ν mc
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le htend tendsto_const_nhds ?_ ?_
   · intro n
-    have h1 := stepOp_iter_le_lintegral_markov P params μQ ν μ S hS0 hMarkov n (solvedIndicator P)
+    have h1 := stepOp_iter_le_lintegral_markov P params μQ ν μ S (solvedIndicator P) hS0 hMarkov n
     have h2 : ∫⁻ ω, solvedIndicator P (S n ω) ∂μ ≤ μ {ω | solved P (S n ω)} := by
       have hind : (fun ω => solvedIndicator P (S n ω)) =
           Set.indicator {ω | solved P (S n ω)} (fun _ => (1 : ℝ≥0∞)) := by

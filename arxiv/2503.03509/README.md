@@ -27,7 +27,7 @@ This package formalizes the multi-modal, multi-robot, multi-goal (MRMG) path pla
 | Sec. 3 (Proof sketches): PRM/AIT\*/EIT\* roadmap completeness & optimality | `Papers.arxiv_2503_03509.RoadmapTheorems` | `prm_probabilistic_completeness`, `prm_asymptotic_optimality`, `prm_asymptotic_optimality_infimum` |
 | Sec. 3 Eq. (4): reverse & forward transition-graph heuristics | `Papers.arxiv_2503_03509.Heuristic` | `TransRelaxedPath`, `cRev`, `revHeuristic`, `revHeuristic_consistent_move`, `revHeuristic_consistent_transition`, `revHeuristic_admissible`, `cFwd`, `fwdHeuristic`, `fwdHeuristic_consistent_move`, `fwdHeuristic_consistent_transition`, `fwdHeuristic_admissible` |
 | Sec. 3.2 (Postprocessing): robot-subset partial shortcutting | `Papers.arxiv_2503_03509.Shortcutting` | `robotArcLen`, `partialShortcut`, `partialShortcut_start`, `partialShortcut_end`, `partialShortcut_step_norm_le`, `partialShortcut_paperCost_le`, `partialShortcut_validPathCost` |
-| Non-vacuity witnesses (2-robot, 2-mode instance) | `Papers.arxiv_2503_03509.Witnesses` | `witness_rrt_completeness`, `witness_rrtStar_optimality`, `witness_prm_completeness_and_optimality`, `witness_heuristics` |
+| Non-vacuity witnesses (2-robot, 2-mode instance) | `Papers.arxiv_2503_03509.Witnesses` | `witness_rrt_completeness`, `witness_rrt_completeness_markov`, `witness_rrtStar_optimality`, `witness_prm_completeness_and_optimality`, `witness_heuristics` |
 
 ## Formalization Notes
 

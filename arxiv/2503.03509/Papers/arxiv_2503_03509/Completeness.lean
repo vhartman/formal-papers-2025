@@ -412,7 +412,8 @@ theorem rrt_probabilistic_completeness {Q M : Type*}
 
 /-- **Probabilistic Completeness on Any Probability Space**:
 For any probability space `(Ω, μ)` carrying a Markov realization `S : ℕ → Ω → RRTState Q M`
-of Multi-Modal RRT, `μ {ω | solved P (S n ω)} → 1` as `n → ∞`. -/
+of Multi-Modal RRT (satisfying the one-step Markov inequality along the iterates of
+`solvedIndicator P`), `μ {ω | solved P (S n ω)} → 1` as `n → ∞`. -/
 theorem rrt_probabilistic_completeness_markov {Q M : Type*}
     [NormedAddCommGroup Q] [NormedSpace ℝ Q]
     [MeasurableSpace Q] [OpensMeasurableSpace Q]
@@ -424,8 +425,9 @@ theorem rrt_probabilistic_completeness_markov {Q M : Type*}
     {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     (S : ℕ → Ω → RRTState Q M)
     (hS0 : ∀ ω, S 0 ω = initState P)
-    (hMarkov : ∀ (t : ℕ) (f : RRTState Q M → ℝ≥0∞),
-      ∫⁻ ω, stepOp P params μQ ν f (S t ω) ∂μ ≤ ∫⁻ ω, f (S (t + 1) ω) ∂μ) :
+    (hMarkov : ∀ t k : ℕ,
+      ∫⁻ ω, (stepOp P params μQ ν)^[k + 1] (solvedIndicator P) (S t ω) ∂μ ≤
+        ∫⁻ ω, (stepOp P params μQ ν)^[k] (solvedIndicator P) (S (t + 1) ω) ∂μ) :
     Tendsto (fun n => μ {ω | solved P (S n ω)}) atTop (nhds 1) :=
   tendsto_one_of_markov_realization P params μQ ν
     (milestoneChainOfRobustPlan P params μQ ν plan hsamp) μ S hS0 hMarkov
